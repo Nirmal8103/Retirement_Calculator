@@ -105,6 +105,62 @@
                 </div>
             </div>
         </div>
+
+        <!-- Peak Nest Egg KPI (New) -->
+        <div class="card kpi-card"
+            style="background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.1);">
+            <h4 class="kpi-title" style="color: #a78bfa;">Peak Strategic Alpha</h4>
+            <div class="kpi-content">
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color1)">{{ disp_n1 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(r1.max_savings) }}</span>
+                </div>
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color2)">{{ disp_n2 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(r2.max_savings) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Longevity Clock (New) -->
+        <div class="card kpi-card"
+            style="background: rgba(244, 63, 94, 0.05); border: 1px solid rgba(244, 63, 94, 0.1);">
+            <h4 class="kpi-title" style="color: #fb7185;">Longevity Index</h4>
+            <div class="kpi-content">
+                {% for res, name, color in [(r1, disp_n1, color1), (r2, disp_n2, color2)] %}
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="{{ color }}">{{ name }}</span>
+                    {% set end_b = res.log[-1].nest_egg_end %}
+                    {% if end_b > 0 %}
+                    <span class="kpi-value" style="color: #10b981;">100+ Years</span>
+                    {% else %}
+                    {% set d_age = 100 %}
+                    {% for row in res.log %}
+                    {% if row.nest_egg_end <= 0 and d_age==100 %}{% set d_age=row.age %}{% endif %} {% endfor %} <span
+                        class="kpi-value" style="color: #f43f5e;">Age {{ d_age }}</span>
+                        {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Total Strategic Wealth (New) -->
+        <div class="card kpi-card"
+            style="background: rgba(45, 212, 191, 0.05); border: 1px solid rgba(45, 212, 191, 0.1);">
+            <h4 class="kpi-title" style="color: #2dd4bf;">Total Strategic Wealth</h4>
+            <div class="kpi-content">
+                {% for res, name, color in [(r1, disp_n1, color1), (r2, disp_n2, color2)] %}
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="{{ color }}">{{ name }}</span>
+                    {% set total_wealth = res.total_withdrawn + res.total_ss + res.log[-1].nest_egg_end %}
+                    <span class="kpi-value">${{ "{:,.0f}".format(total_wealth) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 8px; opacity: 0.8;">
+                Total Benefit: Withdrawals + SS + Legacy.
+            </div>
+        </div>
     </div>
 
     <!-- Main Growth Chart -->

@@ -214,25 +214,37 @@
         </div>
     </div>
 
-    <div style="margin-top: 32px; display: flex; gap: 16px; justify-content: flex-end;">
-        <button type="submit" name="save_scenario" value="false" class="btn btn-outline" style="padding: 14px 24px;">Run
-            Simulation</button>
-        <button type="submit" name="save_scenario" value="true" class="btn btn-primary" style="padding: 14px 40px;">Run
-            & Save Scenario</button>
-    </div>
 </form>
 
-<div id="stickyBar" class="sticky-bar" style="height: 110px; padding: 0 40px;">
-    <div style="display: flex; gap: 40px; align-items: center; width: 100%; height: 100%;">
-        <!-- Primary KPI -->
+<div id="stickyBar" class="sticky-bar" style="height: auto; min-height: 100px; padding: 12px 40px;">
+    <div style="display: flex; gap: 32px; align-items: center; width: 100%; flex-wrap: wrap;">
+
+        <!-- Projected Peak -->
         <div style="min-width: 140px;">
             <div
-                style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 4px;">
-                Projected Peak</div>
+                style="display: flex; align-items: center; gap: 6px; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 4px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <path d="M12 2v20M2 12h20L12 2z" />
+                </svg>
+                Projected Peak
+            </div>
             <div id="projectedPeak" style="font-size: 1.4rem; font-weight: 800; color: var(--accent); line-height: 1;">
                 $0</div>
             <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 4px;"><span id="workingYears">0</span>
                 Working Years</div>
+        </div>
+
+        <!-- Total Injected (New KPI) -->
+        <div style="min-width: 130px;">
+            <div
+                style="display: flex; align-items: center; gap: 6px; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 4px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <path d="M7 7l5 5 5-5M7 13l5 5 5-5" />
+                </svg>
+                Total Invested
+            </div>
+            <div id="totalInvested" style="font-size: 1.2rem; font-weight: 700; color: white; line-height: 1;">$0</div>
+            <div style="font-size: 0.6rem; color: var(--text-muted); margin-top: 4px;">Capital Contributed</div>
         </div>
 
         <!-- Savings Rate Gauge -->
@@ -245,38 +257,56 @@
             </div>
         </div>
 
-        <!-- Principle vs Growth Ring -->
-        <div style="width: 80px; height: 80px; position: relative;">
-            <canvas id="growthRing"></canvas>
-            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
-                <div id="growthPercent" style="font-size: 0.8rem; font-weight: 800; color: #10b981;">0%</div>
+        <!-- Growth Ring (With Labels) -->
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 76px; height: 76px; position: relative;">
+                <canvas id="growthRing"></canvas>
+                <div
+                    style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                    <div id="growthPercent" style="font-size: 0.85rem; font-weight: 800; color: #10b981;">0%</div>
+                </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <div style="width: 8px; height: 8px; border-radius: 2px; background: #f59e0b;"></div>
+                    <span
+                        style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Capital</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <div style="width: 8px; height: 8px; border-radius: 2px; background: #10b981;"></div>
+                    <span
+                        style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Market
+                        Gains</span>
+                </div>
             </div>
         </div>
 
-        <!-- Chips -->
-        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 140px;">
-            <div
-                style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 6px 10px; border-radius: 6px;">
-                <span style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase;">Runway</span>
-                <span id="runwayVal" style="font-size: 0.8rem; font-weight: 700; color: white;">0 Yrs</span>
+        <!-- Secondary KPIs -->
+        <div
+            style="display: flex; flex-direction: column; gap: 6px; min-width: 160px; border-left: 1px solid var(--border); padding-left: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span
+                    style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">End
+                    Balance (100)</span>
+                <span id="endBalance" style="font-size: 0.9rem; font-weight: 800; color: white;">$0</span>
             </div>
-            <div
-                style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 6px 10px; border-radius: 6px;">
-                <span style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase;">Mo Power</span>
-                <span id="monthlyPower" style="font-size: 0.8rem; font-weight: 700; color: white;">$0</span>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span
+                    style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Monthly
+                    Power</span>
+                <span id="monthlyPower" style="font-size: 0.9rem; font-weight: 800; color: #60a5fa;">$0</span>
             </div>
         </div>
 
         <!-- Actions -->
-        <div style="margin-left: auto; display: flex; gap: 12px; align-items: center;">
+        <div style="margin-left: auto; display: flex; gap: 12px; align-items: center; flex-shrink: 0;">
             <button type="button" class="btn btn-outline" onclick="loadDefaults()"
                 style="padding: 8px 16px; font-size: 0.85rem;">Reset</button>
-            <button type="button" class="btn btn-outline" style="padding: 8px 20px; font-size: 0.85rem;"
-                onclick="document.querySelector('[name=save_scenario][value=false]').click()">Run Simulation</button>
-            <button type="button" class="btn btn-primary"
-                style="padding: 8px 20px; font-size: 0.85rem; background: linear-gradient(135deg, var(--accent), #7c3aed);"
-                onclick="document.querySelector('[name=save_scenario][value=true]').click()">Run &amp; Save
-                Scenario</button>
+            <button type="submit" form="calcForm" name="save_scenario" value="false" class="btn btn-outline"
+                style="padding: 8px 16px; font-size: 0.85rem;">Run Simulation</button>
+            <button type="submit" form="calcForm" name="save_scenario" value="true" class="btn btn-primary"
+                style="padding: 10px 24px; font-size: 0.85rem; background: linear-gradient(135deg, var(--secondary), #7c3aed); border: none; box-shadow: 0 4px 15px rgba(29, 78, 216, 0.3);">Run
+                & Save Scenario</button>
         </div>
     </div>
 </div>
@@ -291,7 +321,8 @@
     const workingYearsEl = document.getElementById('workingYears');
     const savingsRateEl = document.getElementById('savingsRateVal');
     const growthPercentEl = document.getElementById('growthPercent');
-    const runwayEl = document.getElementById('runwayVal');
+    const totalInvestedEl = document.getElementById('totalInvested');
+    const endBalanceEl = document.getElementById('endBalance');
     const monthlyPowerEl = document.getElementById('monthlyPower');
 
     let savingsGauge;
@@ -371,11 +402,17 @@
         let nest_egg = parseFloat(document.getElementById('current_nest_egg').value) || 0;
         const start_nest = nest_egg;
         const roi_working = (parseFloat(document.getElementById('rate_of_return').value) || 0) / 100;
+        const roi_retired = (parseFloat(document.getElementById('rate_of_return_retirement').value) || 0) / 100;
         const salary = parseFloat(document.getElementById('current_salary').value) || 0;
         const contribution_val = parseFloat(document.getElementById('contribution_amount').value) || 0;
         const contribution_type = document.getElementById('contribution_type').value;
         const raise_rate = (parseFloat(document.getElementById('salary_increase_rate').value) || 0) / 100;
+        const inflation_rate = (parseFloat(document.getElementById('inflation_rate').value) || 0) / 100;
+
         const desired_active = parseFloat(document.getElementById('desired_income_active').value) || 0;
+        const age_passive_start = parseInt(document.getElementById('age_passive_start').value) || 80;
+        const desired_passive = parseFloat(document.getElementById('desired_income_passive').value) || 0;
+        const ss_monthly = parseFloat(document.getElementById('social_security_monthly').value) || 0;
 
         let working_years = retirement_age - current_age;
         if (working_years < 0) working_years = 0;
@@ -384,6 +421,7 @@
         let current_salary = salary;
         let current_contribution = contribution_val;
 
+        // Working Phase
         for (let i = 0; i < working_years; i++) {
             let actual_contrib = (contribution_type === 'percent') ? current_salary * (contribution_val / 100) : current_contribution;
             total_principle += actual_contrib;
@@ -392,18 +430,44 @@
             if (contribution_type === 'nominal') current_contribution *= (1 + raise_rate);
         }
 
+        const peak_nest_egg = nest_egg;
+
+        // Retirement Phase (Simple sustainability check until 100)
+        let retirement_balance = nest_egg;
+        let current_active_need = desired_active;
+        let current_passive_need = desired_passive;
+        let current_ss = ss_monthly * 12;
+
+        for (let age = retirement_age; age < 100; age++) {
+            let withdrawal = (age < age_passive_start) ? current_active_need : current_passive_need;
+            let net_withdrawal = Math.max(0, withdrawal - current_ss);
+
+            retirement_balance = retirement_balance * (1 + roi_retired) - net_withdrawal;
+
+            current_active_need *= (1 + inflation_rate);
+            current_passive_need *= (1 + inflation_rate);
+            current_ss *= (1 + inflation_rate);
+
+            if (retirement_balance < 0) {
+                retirement_balance = 0;
+                break;
+            }
+        }
+
         // Update Labels
-        projectedPeakEl.innerText = '$' + Math.round(nest_egg).toLocaleString();
+        projectedPeakEl.innerText = '$' + Math.round(peak_nest_egg).toLocaleString();
         workingYearsEl.innerText = working_years;
+        totalInvestedEl.innerText = '$' + Math.round(total_principle).toLocaleString();
+        endBalanceEl.innerText = '$' + Math.round(retirement_balance).toLocaleString();
+        endBalanceEl.style.color = retirement_balance > 0 ? '#10b981' : '#be123c';
 
         const savings_rate = (contribution_type === 'percent') ? contribution_val : (salary > 0 ? (contribution_val / salary) * 100 : 0);
         savingsRateEl.innerText = Math.round(savings_rate) + '%';
 
-        const growth = nest_egg - total_principle;
-        const growth_pct = nest_egg > 0 ? (growth / nest_egg) * 100 : 0;
+        const growth = peak_nest_egg - total_principle;
+        const growth_pct = peak_nest_egg > 0 ? (growth / peak_nest_egg) * 100 : 0;
         growthPercentEl.innerText = Math.max(0, Math.round(growth_pct)) + '%';
 
-        runwayEl.innerText = (100 - retirement_age) + ' Yrs';
         monthlyPowerEl.innerText = '$' + Math.round(desired_active / 12).toLocaleString();
 
         // Update Charts
