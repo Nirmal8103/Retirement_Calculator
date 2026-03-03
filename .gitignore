@@ -1,0 +1,14 @@
+venv/
+__pycache__/
+*.pyc
+instance/
+*.db
+.env
+.antigravity/
+brain/
+Requirement\ artifacts/
+*.txt
+!requirements.txt
+*.pdf
+*.webp
+*.png

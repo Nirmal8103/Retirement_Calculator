@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header" style="margin-bottom: 32px;">
+    <h1 style="font-weight: 800; font-size: 2.2rem; margin: 0; letter-spacing: -0.5px;">Scenario Workbench</h1>
+    <p style="color: var(--text-muted); margin: 8px 0 0 0; font-weight: 500;">Drag and drop two scenarios into the
+        workbench to compare them side-by-side.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 320px; gap: 40px; align-items: start;">
+    <!-- LEFT: Gallery (75%ish) -->
+    <div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
+            {% for scenario in scenarios %}
+            <div class="scenario-drag-card" draggable="true"
+                ondragstart="handleDragStart(event, '{{ scenario.id }}', '{{ scenario.name }}')"
+                data-color="{{ scenario.rank_color }}"
+                style="background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s, background 0.2s; cursor: grab;"
+                onmouseover="this.style.transform='translateY(-4px)'; this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='var(--secondary)'"
+                onmouseout="this.style.transform='translateY(0)'; this.style.background='rgba(255,255,255,0.03)'; this.style.borderColor='var(--border)'">
+
+                <div>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                        <h4 style="margin: 0; font-size: 1.2rem; font-weight: 700;">{{ scenario.name }}</h4>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <div
+                                style="font-size: 0.7rem; color: var(--text-muted); font-weight: 800; background: rgba(255, 255, 255, 0.05); padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; text-transform: uppercase;">
+                                Scenario #{{ scenario.id }}
+                            </div>
+                            <div class="rank-badge" data-color="{{ scenario.rank_color }}"
+                                style="font-size: 0.7rem; font-weight: 800; background: rgba(255, 255, 255, 0.05); padding: 4px 8px; border-radius: 4px; text-transform: uppercase;">
+                                {{ scenario.rank_label }}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">
+                        Saved on {{ scenario.timestamp.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                    <div style="font-size: 0.9rem; color: #4ade80; font-weight: 600;">
+                        Total Income: {{ scenario.total_income_formatted }}
+                    </div>
+                </div>
+
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;">
+                    <div style="display: flex; gap: 12px; align-items: center;" onclick="event.stopPropagation();">
+                        <a href="{{ url_for('view_scenario', scenario_id=scenario.id) }}"
+                            style="font-size: 0.85rem; font-weight: 600; color: var(--secondary); text-decoration: none;">View
+                            Report</a>
+                        <a href="{{ url_for('data_entry', scenario_id=scenario.id) }}"
+                            style="font-size: 0.85rem; font-weight: 600; color: var(--accent); text-decoration: none; display: flex; align-items: center; gap: 4px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                            </svg>
+                            Edit
+                        </a>
+                        <form action="{{ url_for('delete_scenario', scenario_id=scenario.id) }}" method="POST"
+                            style="display: inline;"
+                            onsubmit="return confirm('Are you sure you want to delete this scenario?');">
+                            <button type="submit"
+                                style="background: none; border: none; padding: 0; font-size: 0.85rem; font-weight: 600; color: #ef4444; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path
+                                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    <line x1="10" y1="11" x2="10" y2="17" />
+                                    <line x1="14" y1="11" x2="14" y2="17" />
+                                </svg>
+                                Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- RIGHT: Workbench (25%ish) -->
+    <div class="card no-print"
+        style="position: sticky; top: 100px; padding: 24px; background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border); border-radius: 20px;">
+        <h3
+            style="margin-top: 0; margin-bottom: 24px; font-size: 1rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em;">
+            Comparison Slots</h3>
+
+        <form id="compareForm" method="POST" action="{{ url_for('compare') }}">
+            <!-- Slot 1 -->
+            <div id="slot1" class="drop-zone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)"
+                ondrop="handleDrop(event, 'slot1')"
+                style="height: 120px; border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 20px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); background: rgba(255,255,255,0.02); color: var(--text-muted); position: relative; overflow: hidden;">
+                <div class="slot-empty">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        style="margin-bottom: 8px; opacity: 0.5;">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="12" y1="8" x2="12" y2="16"></line>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                    <span style="font-size: 0.8rem; font-weight: 600;">Scenario A</span>
+                </div>
+                <div class="slot-fill" style="display: none; padding: 16px; width: 100%; text-align: center;">
+                    <span class="slot-name"
+                        style="color: white; font-weight: 700; display: block; margin-bottom: 4px;"></span>
+                    <span class="slot-id" style="font-size: 0.7rem; color: var(--accent); opacity: 0.8;"></span>
+                </div>
+                <input type="hidden" name="scenario1" id="input1" required>
+            </div>
+
+            <div
+                style="text-align: center; margin-bottom: 20px; font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">
+                VS</div>
+
+            <!-- Slot 2 -->
+            <div id="slot2" class="drop-zone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)"
+                ondrop="handleDrop(event, 'slot2')"
+                style="height: 120px; border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 32px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); background: rgba(255,255,255,0.02); color: var(--text-muted); position: relative; overflow: hidden;">
+                <div class="slot-empty">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        style="margin-bottom: 8px; opacity: 0.5;">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="12" y1="8" x2="12" y2="16"></line>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                    <span style="font-size: 0.8rem; font-weight: 600;">Scenario B</span>
+                </div>
+                <div class="slot-fill" style="display: none; padding: 16px; width: 100%; text-align: center;">
+                    <span class="slot-name"
+                        style="color: white; font-weight: 700; display: block; margin-bottom: 4px;"></span>
+                    <span class="slot-id" style="font-size: 0.7rem; color: var(--accent); opacity: 0.8;"></span>
+                </div>
+                <input type="hidden" name="scenario2" id="input2" required>
+            </div>
+
+            <button type="submit" id="compareBtn" class="btn btn-primary" disabled
+                style="width: 100%; padding: 14px; font-size: 0.9rem; border-radius: 12px; transition: all 0.3s; opacity: 0.5; filter: grayscale(1);">
+                Run Comparison
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .drop-zone.active {
+        border-color: var(--accent) !important;
+        background: rgba(29, 78, 216, 0.1) !important;
+        transform: scale(1.02);
+        box-shadow: 0 0 20px rgba(29, 78, 216, 0.2);
+    }
+
+    .slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .scenario-drag-card:active {
+        cursor: grabbing;
+        transform: scale(0.98);
+        opacity: 0.8;
+    }
+
+    .rank-badge {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        white-space: nowrap;
+    }
+</style>
+
+<script>
+    let draggedData = null;
+
+    function handleDragStart(e, id, name) {
+        draggedData = { id, name };
+        e.dataTransfer.setData("text/plain", id);
+        e.target.style.opacity = '0.5';
+
+        // Add a ghost image style or just let default handle
+        e.dataTransfer.effectAllowed = "move";
+    }
+
+    document.addEventListener("dragend", function (e) {
+        if (e.target.classList.contains('scenario-drag-card')) {
+            e.target.style.opacity = '1';
+        }
+    });
+
+    function handleDragOver(e) {
+        e.preventDefault();
+        e.currentTarget.classList.add('active');
+        e.dataTransfer.dropEffect = "move";
+    }
+
+    function handleDragLeave(e) {
+        e.currentTarget.classList.remove('active');
+    }
+
+    function handleDrop(e, slotId) {
+        e.preventDefault();
+        const dropZone = e.currentTarget;
+        dropZone.classList.remove('active');
+
+        // Prevent dropping same scenario in both slots
+        const otherSlotId = slotId === 'slot1' ? 'slot2' : 'slot1';
+        const otherInput = document.getElementById(otherSlotId === 'slot1' ? 'input1' : 'input2');
+
+        if (otherInput.value === draggedData.id) {
+            alert("Cannot compare a scenario with itself!");
+            return;
+        }
+
+        // Update Slot UI
+        const emptyDiv = dropZone.querySelector('.slot-empty');
+        const fillDiv = dropZone.querySelector('.slot-fill');
+        const nameSpan = dropZone.querySelector('.slot-name');
+        const idSpan = dropZone.querySelector('.slot-id');
+        const hiddenInput = dropZone.querySelector('input[type="hidden"]');
+
+        emptyDiv.style.display = 'none';
+        fillDiv.style.display = 'block';
+        nameSpan.textContent = draggedData.name;
+        idSpan.textContent = `Scenario #${draggedData.id}`;
+        hiddenInput.value = draggedData.id;
+
+        // Visual "success" pop
+        dropZone.style.borderColor = 'var(--accent)';
+        dropZone.style.background = 'rgba(29, 78, 216, 0.1)';
+
+        validateComparison();
+    }
+
+    function validateComparison() {
+        const s1 = document.getElementById('input1').value;
+        const s2 = document.getElementById('input2').value;
+        const btn = document.getElementById('compareBtn');
+        if (s1 && s2 && s1 !== s2) {
+            btn.disabled = false;
+            btn.style.opacity = '1';
+            btn.style.filter = 'none';
+            btn.style.boxShadow = '0 10px 20px rgba(29, 78, 216, 0.3)';
+        }
+    }
+
+    // Initialize rank colors
+    document.querySelectorAll('.rank-badge').forEach(badge => {
+        const color = badge.dataset.color;
+        badge.style.color = color;
+        badge.style.border = `1px solid ${color}`;
+        badge.style.background = color.length === 7 ? color + '1A' : color;
+    });
+    document.querySelectorAll('.scenario-drag-card').forEach(card => {
+        card.style.setProperty('--rank-color', card.dataset.color);
+    });
+</script>
+{% endblock %}

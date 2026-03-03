@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header" style="margin-bottom: 32px;">
+    <h1 style="font-weight: 800; font-size: 2.2rem; margin: 0; letter-spacing: -0.5px;">Scenario Configuration</h1>
+    <p style="color: var(--text-muted); margin: 8px 0 0 0; font-weight: 500;">Fine-tune your financial details with
+        interactive sliders.</p>
+</div>
+
+<form id="calcForm" method="POST" action="{{ url_for('calculate') }}">
+    <input type="hidden" name="scenario_id" value="{{ defaults.scenario_id }}">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+        <!-- Basic Info -->
+        <div class="card">
+            <h3
+                style="margin-top: 0; margin-bottom: 24px; font-size: 1.1rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em;">
+                Personal & Plan Info</h3>
+
+            <div style="margin-bottom: 24px;">
+                <label
+                    style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Client
+                    Name</label>
+                <input type="text" name="client_name" value="{{ defaults.client_name }}" required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+            </div>
+
+            <div style="margin-bottom: 24px;">
+                <label
+                    style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Scenario
+                    Name</label>
+                <input type="text" name="name" value="{{ defaults.name }}" required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Current
+                        Age</label>
+                    <input type="number" name="current_age" id="current_age" value="{{ defaults.current_age }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="18" max="80" step="1" value="{{ defaults.current_age }}" class="slider"
+                        oninput="sync('current_age', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--accent);">
+                </div>
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Retirement
+                        Age</label>
+                    <input type="number" name="retirement_age" id="retirement_age" value="{{ defaults.retirement_age }}"
+                        required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="40" max="90" step="1" value="{{ defaults.retirement_age }}" class="slider"
+                        oninput="sync('retirement_age', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--accent);">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 24px;">
+                <label
+                    style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Current
+                    Nest Egg ($)</label>
+                <input type="number" name="current_nest_egg" id="current_nest_egg"
+                    value="{{ defaults.current_nest_egg }}" required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                <input type="range" min="0" max="1000000" step="5000" value="{{ defaults.current_nest_egg }}"
+                    class="slider" oninput="sync('current_nest_egg', this.value)"
+                    style="width: 100%; margin-top: 10px; accent-color: var(--accent);">
+            </div>
+
+            <div style="margin-bottom: 0;">
+                <label
+                    style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Monthly
+                    Social Security ($)</label>
+                <input type="number" name="social_security_monthly" id="social_security_monthly"
+                    value="{{ defaults.social_security_monthly }}" required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                <input type="range" min="0" max="5000" step="50" value="{{ defaults.social_security_monthly }}"
+                    class="slider" oninput="sync('social_security_monthly', this.value)"
+                    style="width: 100%; margin-top: 10px; accent-color: var(--accent);">
+            </div>
+        </div>
+
+        <!-- Income & Growth -->
+        <div class="card">
+            <h3
+                style="margin-top: 0; margin-bottom: 24px; font-size: 1.1rem; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.05em;">
+                Income & Growth</h3>
+
+            <div style="margin-bottom: 24px;">
+                <label
+                    style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Current
+                    Salary ($/yr)</label>
+                <input type="number" name="current_salary" id="current_salary" value="{{ defaults.current_salary }}"
+                    required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                <input type="range" min="0" max="500000" step="5000" value="{{ defaults.current_salary }}"
+                    class="slider" oninput="sync('current_salary', this.value)"
+                    style="width: 100%; margin-top: 10px; accent-color: var(--secondary);">
+            </div>
+
+            <div style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <label style="margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Annual
+                        Contribution</label>
+                    <select name="contribution_type" id="contribution_type" onchange="toggleContribType()"
+                        style="background: var(--primary); color: white; border: 1px solid var(--border); border-radius: 4px; font-size: 0.75rem; padding: 2px 6px;">
+                        <option value="nominal" {% if defaults.contribution_type=='nominal' %}selected{% endif %}>$
+                            Amount</option>
+                        <option value="percent" {% if defaults.contribution_type=='percent' %}selected{% endif %}>% of
+                            Salary</option>
+                    </select>
+                </div>
+                <input type="number" name="contribution_amount" id="contribution_amount"
+                    value="{{ defaults.contribution_amount }}" required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                <input type="range" id="contribution_slider" min="0" max="100000" step="1000"
+                    value="{{ defaults.contribution_amount }}" class="slider"
+                    oninput="sync('contribution_amount', this.value)"
+                    style="width: 100%; margin-top: 10px; accent-color: var(--secondary);">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">ROI
+                        Pre-Retire (%)</label>
+                    <input type="number" step="0.1" name="rate_of_return" id="rate_of_return"
+                        value="{{ defaults.rate_of_return }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="0" max="15" step="0.1" value="{{ defaults.rate_of_return }}" class="slider"
+                        oninput="sync('rate_of_return', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--secondary);">
+                </div>
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">ROI
+                        Retired (%)</label>
+                    <input type="number" step="0.1" name="rate_of_return_retirement" id="rate_of_return_retirement"
+                        value="{{ defaults.rate_of_return_retirement }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="0" max="15" step="0.1" value="{{ defaults.rate_of_return_retirement }}"
+                        class="slider" oninput="sync('rate_of_return_retirement', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--secondary);">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Inflation
+                        (%)</label>
+                    <input type="number" step="0.1" name="inflation_rate" id="inflation_rate"
+                        value="{{ defaults.inflation_rate }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="0" max="10" step="0.1" value="{{ defaults.inflation_rate }}" class="slider"
+                        oninput="sync('inflation_rate', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--secondary);">
+                </div>
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Salary
+                        Increase (%)</label>
+                    <input type="number" step="0.1" name="salary_increase_rate" id="salary_increase_rate"
+                        value="{{ defaults.salary_increase_rate }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="0" max="10" step="0.1" value="{{ defaults.salary_increase_rate }}"
+                        class="slider" oninput="sync('salary_increase_rate', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--secondary);">
+                </div>
+            </div>
+        </div>
+
+        <!-- Withdrawal Needs -->
+        <div class="card" style="grid-column: span 2;">
+            <h3
+                style="margin-top: 0; margin-bottom: 24px; font-size: 1.1rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em;">
+                Desired Retirement Income</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;">
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Active
+                        Income ($/yr)</label>
+                    <input type="number" name="desired_income_active" id="desired_income_active"
+                        value="{{ defaults.desired_income_active }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="0" max="300000" step="5000" value="{{ defaults.desired_income_active }}"
+                        class="slider" oninput="sync('desired_income_active', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--accent);">
+                </div>
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Passive
+                        Age Start</label>
+                    <input type="number" name="age_passive_start" id="age_passive_start"
+                        value="{{ defaults.age_passive_start }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="60" max="95" step="1" value="{{ defaults.age_passive_start }}"
+                        class="slider" oninput="sync('age_passive_start', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--accent);">
+                </div>
+                <div>
+                    <label
+                        style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Passive
+                        Income ($/yr)</label>
+                    <input type="number" name="desired_income_passive" id="desired_income_passive"
+                        value="{{ defaults.desired_income_passive }}" required
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+                    <input type="range" min="0" max="300000" step="5000" value="{{ defaults.desired_income_passive }}"
+                        class="slider" oninput="sync('desired_income_passive', this.value)"
+                        style="width: 100%; margin-top: 10px; accent-color: var(--accent);">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top: 32px; display: flex; gap: 16px; justify-content: flex-end;">
+        <button type="submit" name="save_scenario" value="false" class="btn btn-outline" style="padding: 14px 24px;">Run
+            Simulation</button>
+        <button type="submit" name="save_scenario" value="true" class="btn btn-primary" style="padding: 14px 40px;">Run
+            & Save Scenario</button>
+    </div>
+</form>
+
+<div id="stickyBar" class="sticky-bar" style="height: 110px; padding: 0 40px;">
+    <div style="display: flex; gap: 40px; align-items: center; width: 100%; height: 100%;">
+        <!-- Primary KPI -->
+        <div style="min-width: 140px;">
+            <div
+                style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 4px;">
+                Projected Peak</div>
+            <div id="projectedPeak" style="font-size: 1.4rem; font-weight: 800; color: var(--accent); line-height: 1;">
+                $0</div>
+            <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 4px;"><span id="workingYears">0</span>
+                Working Years</div>
+        </div>
+
+        <!-- Savings Rate Gauge -->
+        <div style="width: 100px; height: 80px; position: relative;">
+            <canvas id="savingsGauge"></canvas>
+            <div style="position: absolute; bottom: 8px; width: 100%; text-align: center;">
+                <div style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">
+                    Savings</div>
+                <div id="savingsRateVal" style="font-size: 0.85rem; font-weight: 800; color: #60a5fa;">0%</div>
+            </div>
+        </div>
+
+        <!-- Principle vs Growth Ring -->
+        <div style="width: 80px; height: 80px; position: relative;">
+            <canvas id="growthRing"></canvas>
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                <div id="growthPercent" style="font-size: 0.8rem; font-weight: 800; color: #10b981;">0%</div>
+            </div>
+        </div>
+
+        <!-- Chips -->
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 140px;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 6px 10px; border-radius: 6px;">
+                <span style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase;">Runway</span>
+                <span id="runwayVal" style="font-size: 0.8rem; font-weight: 700; color: white;">0 Yrs</span>
+            </div>
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 6px 10px; border-radius: 6px;">
+                <span style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase;">Mo Power</span>
+                <span id="monthlyPower" style="font-size: 0.8rem; font-weight: 700; color: white;">$0</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div style="margin-left: auto; display: flex; gap: 12px; align-items: center;">
+            <button type="button" class="btn btn-outline" onclick="loadDefaults()"
+                style="padding: 8px 16px; font-size: 0.85rem;">Reset</button>
+            <button type="button" class="btn btn-outline" style="padding: 8px 20px; font-size: 0.85rem;"
+                onclick="document.querySelector('[name=save_scenario][value=false]').click()">Run Simulation</button>
+            <button type="button" class="btn btn-primary"
+                style="padding: 8px 20px; font-size: 0.85rem; background: linear-gradient(135deg, var(--accent), #7c3aed);"
+                onclick="document.querySelector('[name=save_scenario][value=true]').click()">Run &amp; Save
+                Scenario</button>
+        </div>
+    </div>
+</div>
+
+<div style="height: 120px;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const form = document.getElementById('calcForm');
+    const stickyBar = document.getElementById('stickyBar');
+    const projectedPeakEl = document.getElementById('projectedPeak');
+    const workingYearsEl = document.getElementById('workingYears');
+    const savingsRateEl = document.getElementById('savingsRateVal');
+    const growthPercentEl = document.getElementById('growthPercent');
+    const runwayEl = document.getElementById('runwayVal');
+    const monthlyPowerEl = document.getElementById('monthlyPower');
+
+    let savingsGauge;
+    let growthRing;
+
+    function initCharts() {
+        const gaugeCtx = document.getElementById('savingsGauge').getContext('2d');
+        savingsGauge = new Chart(gaugeCtx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [0, 100],
+                    backgroundColor: ['#60a5fa', 'rgba(255,255,255,0.05)'],
+                    borderWidth: 0,
+                    circumference: 180,
+                    rotation: 270,
+                    cutout: '80%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } }
+            }
+        });
+
+        const ringCtx = document.getElementById('growthRing').getContext('2d');
+        growthRing = new Chart(ringCtx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [50, 50],
+                    backgroundColor: ['#f59e0b', '#10b981'],
+                    borderWidth: 0,
+                    cutout: '75%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } }
+            }
+        });
+    }
+
+    function sync(id, val) {
+        document.getElementById(id).value = val;
+        calculateLive();
+    }
+
+    document.querySelectorAll('input[type="number"]').forEach(input => {
+        input.addEventListener('change', function () {
+            const range = this.nextElementSibling;
+            if (range && range.type === 'range') range.value = this.value;
+            calculateLive();
+        });
+    });
+
+    function toggleContribType() {
+        const type = document.getElementById('contribution_type').value;
+        const slider = document.getElementById('contribution_slider');
+        const input = document.getElementById('contribution_amount');
+        if (type === 'percent') {
+            slider.max = 50; slider.step = 0.5;
+            if (input.value > 50) input.value = 10;
+        } else {
+            slider.max = 100000; slider.step = 1000;
+            if (input.value <= 50) input.value = 5000;
+        }
+        slider.value = input.value;
+        calculateLive();
+    }
+
+    function calculateLive() {
+        const current_age = parseInt(document.getElementById('current_age').value) || 0;
+        const retirement_age = parseInt(document.getElementById('retirement_age').value) || 0;
+        let nest_egg = parseFloat(document.getElementById('current_nest_egg').value) || 0;
+        const start_nest = nest_egg;
+        const roi_working = (parseFloat(document.getElementById('rate_of_return').value) || 0) / 100;
+        const salary = parseFloat(document.getElementById('current_salary').value) || 0;
+        const contribution_val = parseFloat(document.getElementById('contribution_amount').value) || 0;
+        const contribution_type = document.getElementById('contribution_type').value;
+        const raise_rate = (parseFloat(document.getElementById('salary_increase_rate').value) || 0) / 100;
+        const desired_active = parseFloat(document.getElementById('desired_income_active').value) || 0;
+
+        let working_years = retirement_age - current_age;
+        if (working_years < 0) working_years = 0;
+
+        let total_principle = start_nest;
+        let current_salary = salary;
+        let current_contribution = contribution_val;
+
+        for (let i = 0; i < working_years; i++) {
+            let actual_contrib = (contribution_type === 'percent') ? current_salary * (contribution_val / 100) : current_contribution;
+            total_principle += actual_contrib;
+            nest_egg = nest_egg * (1 + roi_working) + actual_contrib;
+            current_salary *= (1 + raise_rate);
+            if (contribution_type === 'nominal') current_contribution *= (1 + raise_rate);
+        }
+
+        // Update Labels
+        projectedPeakEl.innerText = '$' + Math.round(nest_egg).toLocaleString();
+        workingYearsEl.innerText = working_years;
+
+        const savings_rate = (contribution_type === 'percent') ? contribution_val : (salary > 0 ? (contribution_val / salary) * 100 : 0);
+        savingsRateEl.innerText = Math.round(savings_rate) + '%';
+
+        const growth = nest_egg - total_principle;
+        const growth_pct = nest_egg > 0 ? (growth / nest_egg) * 100 : 0;
+        growthPercentEl.innerText = Math.max(0, Math.round(growth_pct)) + '%';
+
+        runwayEl.innerText = (100 - retirement_age) + ' Yrs';
+        monthlyPowerEl.innerText = '$' + Math.round(desired_active / 12).toLocaleString();
+
+        // Update Charts
+        if (savingsGauge) {
+            savingsGauge.data.datasets[0].data = [Math.min(savings_rate, 40), Math.max(0, 40 - savings_rate)];
+            savingsGauge.update('none');
+        }
+        if (growthRing) {
+            growthRing.data.datasets[0].data = [Math.max(0, total_principle), Math.max(0, growth)];
+            growthRing.update('none');
+        }
+
+        stickyBar.classList.add('visible');
+    }
+
+    // Data Storage for scenario defaults (Avoids Linting Errors)
+
+</script>
+<script id="plan-defaults-data" type="application/json">{{ defaults | tojson | safe }}</script>
+<script>
+    function loadDefaults() {
+        const planDefaults = JSON.parse(document.getElementById('plan-defaults-data').textContent);
+        for (const key in planDefaults) {
+            const el = document.getElementById(key);
+            if (el) {
+                el.value = planDefaults[key];
+                const range = el.nextElementSibling;
+                if (range && range.type === 'range') range.value = planDefaults[key];
+            }
+        }
+        calculateLive();
+    }
+
+    form.addEventListener('input', calculateLive);
+    window.addEventListener('load', () => {
+        initCharts();
+        calculateLive();
+    });
+</script>
+
+<style>
+    .slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.1);
+        outline: none;
+        transition: opacity .2s;
+    }
+
+    .slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: white;
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .sticky-bar {
+        border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5) !important;
+    }
+</style>
+{% endblock %}

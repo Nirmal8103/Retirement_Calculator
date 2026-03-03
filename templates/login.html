@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 80px auto;">
+    <div class="card">
+        <h2 style="margin-top: 0; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; text-align: center;">
+            Welcome Back</h2>
+        <p style="color: var(--text-muted); text-align: center; margin-bottom: 32px; font-size: 0.9rem;">Sign in to
+            access your financial horizon</p>
+
+        <form method="POST">
+            <div style="margin-bottom: 20px;">
+                <label
+                    style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Username</label>
+                <input type="text" name="username" required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom: 32px;">
+                <label
+                    style="display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Password</label>
+                <input type="password" name="password" required
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 1rem;">Sign
+                In</button>
+        </form>
+
+        <div style="margin-top: 24px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
+            Don't have an account? <a href="{{ url_for('register') }}"
+                style="color: var(--accent); text-decoration: none; font-weight: 600;">Register here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

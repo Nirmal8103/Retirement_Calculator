@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header" style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end;">
+    <div>
+        <h1 style="font-weight: 800; font-size: 2.2rem; margin: 0; letter-spacing: -0.5px;">
+            {{ scenario_name }}{% if scenario_id %} #{{ scenario_id }}{% endif %} Analysis
+        </h1>
+        <p style="color: var(--text-muted); margin: 8px 0 0 0; font-weight: 500;">Monte Carlo Simulation & Financial
+            Horizon.</p>
+    </div>
+    <div class="no-print" style="display: flex; gap: 12px; align-items: center;">
+        <label
+            style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer; color: var(--text-muted);">
+            <input type="checkbox" id="inflationToggle" onchange="updateCharts()" style="accent-color: var(--accent);">
+            Today's Dollars (Real)
+        </label>
+        <button onclick="printWithDelay()" class="btn btn-outline"
+            style="display: flex; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                    d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z" />
+            </svg>
+            Export PDF
+        </button>
+    </div>
+</div>
+
+<div class="results-top-grid" style="display: grid; grid-template-columns: 1fr 2fr; gap: 32px; margin-bottom: 32px;">
+    <!-- Key Metrics -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <div class="card" style="border-top: 4px solid var(--accent);">
+            <div
+                style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 8px;">
+                Median Peak Nest Egg</div>
+            <div style="font-size: 2.5rem; font-weight: 800; color: white;">${{
+                "{:,.0f}".format(results.max_savings) }}
+            </div>
+            <div style="font-size: 0.8rem; color: #4ade80; margin-top: 8px;">Based on {{ results.log | length }}
+                year
+                projection</div>
+        </div>
+        <div class="card" style="border-top: 4px solid var(--secondary);">
+            <div
+                style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 8px;">
+                Total Withdrawal</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: white;">${{
+                "{:,.0f}".format(results.total_withdrawn) }}</div>
+        </div>
+        <div class="card" style="border-top: 4px solid var(--success);">
+            <div
+                style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 8px;">
+                Total Social Security</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: white;">${{ "{:,.0f}".format(results.total_ss)
+                }}
+            </div>
+        </div>
+
+        <div class="card" id="assumptionsCard" style="background: rgba(255,255,255,0.02);">
+            <h4 style="margin: 0 0 16px 0; font-size: 0.9rem; color: var(--accent); text-transform: uppercase;">Plan
+                Details</h4>
+            <div id="assumptionList" style="font-size: 0.85rem; display: grid; gap: 8px;">
+                <!-- Filled via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card">
+        <h3
+            style="margin-top: 0; margin-bottom: 24px; font-size: 1.1rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+            Monte Carlo Simulation (Probability Fan)</h3>
+        <div style="height: 380px;" class="print-chart-container">
+            <canvas id="mcChart"></canvas>
+        </div>
+        <div
+            style="margin-top: 16px; display: flex; gap: 24px; font-size: 0.75rem; color: var(--text-muted); justify-content: center;">
+            <span style="display: flex; align-items: center; gap: 6px;">
+                <div style="width: 12px; height: 12px; background: rgba(234, 179, 8, 0.4); border-radius: 2px;">
+                </div>
+                90th Percentile (Bull)
+            </span>
+            <span style="display: flex; align-items: center; gap: 6px;">
+                <div style="width: 12px; height: 12px; background: rgba(29, 78, 216, 0.8); border-radius: 2px;">
+                </div>
+                50th Percentile (Median)
+            </span>
+            <span style="display: flex; align-items: center; gap: 6px;">
+                <div style="width: 12px; height: 12px; background: rgba(190, 18, 60, 0.4); border-radius: 2px;">
+                </div>
+                10th Percentile (Bear)
+            </span>
+        </div>
+    </div>
+</div> <!-- end results-top-grid -->
+
+<!-- Detailed Table -->
+<div class="card allow-break" id="tableCard">
+    <h3
+        style="margin-top: 0; margin-bottom: 24px; font-size: 1.1rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+        Median Result Breakdown (Nominal)</h3>
+    <div id="tableScrollWrapper" style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; color: var(--text-main);">
+            <thead>
+                <tr style="border-bottom: 1px solid var(--border); text-align: left;">
+                    <th style="padding: 12px; font-size: 0.8rem; color: var(--text-muted);">Age</th>
+                    <th style="padding: 12px; font-size: 0.8rem; color: var(--text-muted);">Status</th>
+                    <th style="padding: 12px; font-size: 0.8rem; color: var(--text-muted);">Starting Nest Egg</th>
+                    <th style="padding: 12px; font-size: 0.8rem; color: var(--text-muted);">Contrib / Draw</th>
+                    <th style="padding: 12px; font-size: 0.8rem; color: var(--text-muted);">Ending Nest Egg</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in results.log %}
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <td style="padding: 12px; font-weight: 600;">{{ row.age }}</td>
+                    <td style="padding: 12px;">
+                        <span class="status-badge" data-status="{{ row.status }}"
+                            style="font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; font-weight: 700;">
+                            {{ row.status }}
+                        </span>
+                    </td>
+                    <td style="padding: 12px; color: var(--text-muted);">${{ "{:,.0f}".format(row.nest_egg_start) }}
+                    </td>
+                    <td style="padding: 12px;">
+                        {% if row.status == 'Working' %}
+                        <span style="color: #4ade80;">+${{ "{:,.0f}".format(row.contribution) }}</span>
+                        {% else %}
+                        <span style="color: #f43f5e;">-${{ "{:,.0f}".format(row.withdrawal) }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px; font-weight: 700; color: white;">${{
+                        "{:,.0f}".format(row.nest_egg_end) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Data Storage for JS (Avoids Linting Errors) -->
+<script id="plan-inputs-data" type="application/json">{{ inputs_json | safe }}</script>
+<script id="base-log-data" type="application/json">{{ results.log | tojson | safe }}</script>
+<script id="mc-summary-data" type="application/json">{{ mc_summary | tojson | safe }}</script>
+<script id="inflation-rate-data" type="application/json">{{ results.inflation_rate | tojson | safe }}</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('mcChart').getContext('2d');
+
+    // Parse data from JSON script tags
+    const planInputs = JSON.parse(document.getElementById('plan-inputs-data').textContent);
+    const baseLog = JSON.parse(document.getElementById('base-log-data').textContent);
+    const mcSummaryData = JSON.parse(document.getElementById('mc-summary-data').textContent);
+    const inflationRateVal = JSON.parse(document.getElementById('inflation-rate-data').textContent);
+
+    function populateAssumptions() {
+        const list = document.getElementById('assumptionList');
+        const labels = {
+            'client_name': 'Client',
+            'current_salary': 'Salary',
+            'contribution_amount': 'Savings',
+            'rate_of_return': 'ROI Pre',
+            'rate_of_return_retirement': 'ROI Post',
+            'inflation_rate': 'Inflation',
+            'salary_increase_rate': 'Raise'
+        };
+
+        for (let key in labels) {
+            if (planInputs[key] !== undefined) {
+                let val = planInputs[key];
+                if (key.includes('rate')) val = val + '%';
+                if (key.includes('salary') || key.includes('amount')) val = '$' + Number(val).toLocaleString();
+                if (key === 'contribution_amount' && planInputs.contribution_type === 'percent') val = planInputs.contribution_amount + '%';
+
+                list.innerHTML += `
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px;">
+                        <span style="color: var(--text-muted); font-weight: 500;">${labels[key]}</span>
+                        <span style="color: white; font-weight: 600;">${val}</span>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    let chart;
+
+    function updateCharts() {
+        const showReal = document.getElementById('inflationToggle').checked;
+
+        const labels = mcSummaryData.map(r => r.age);
+
+        function adjust(val, age) {
+            if (!showReal) return val;
+            const years = age - baseLog[0].age;
+            return val / Math.pow(1 + inflationRateVal, years);
+        }
+
+        const dataP90 = mcSummaryData.map(r => adjust(r.p90, r.age));
+        const dataP50 = mcSummaryData.map(r => adjust(r.p50, r.age));
+        const dataP10 = mcSummaryData.map(r => adjust(r.p10, r.age));
+
+        if (chart) chart.destroy();
+
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: '90th Percentile (Bull)',
+                        data: dataP90,
+                        borderColor: 'transparent',
+                        backgroundColor: 'rgba(234, 179, 8, 0.15)',
+                        fill: '+1',
+                        pointRadius: 0,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Median Outcome',
+                        data: dataP50,
+                        borderColor: '#1d4ed8',
+                        backgroundColor: 'rgba(29, 78, 216, 0.2)',
+                        borderWidth: 3,
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.3
+                    },
+                    {
+                        label: '10th Percentile (Bear)',
+                        data: dataP10,
+                        borderColor: 'transparent',
+                        backgroundColor: 'rgba(190, 18, 60, 0.15)',
+                        fill: '-1',
+                        pointRadius: 0,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        ticks: {
+                            callback: v => '$' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v / 1000).toFixed(0) + 'k'),
+                            color: '#94a3b8'
+                        },
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                    },
+                    x: {
+                        ticks: { color: '#94a3b8' },
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        padding: 12,
+                        callbacks: {
+                            label: context => context.dataset.label + ': $' + context.parsed.y.toLocaleString()
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    window.onload = () => {
+        updateCharts();
+        populateAssumptions();
+    };
+
+    function printWithDelay() {
+        updateCharts();
+        setTimeout(() => { window.print(); }, 500);
+    }
+
+    window.addEventListener('beforeprint', function () {
+        document.getElementById('tableScrollWrapper').style.overflow = 'visible';
+        // Force charts to resize and use dark text for print
+        if (chart) {
+            chart.options.animation = false;
+            chart.options.plugins.legend.labels.color = 'black';
+            chart.options.scales.x.ticks.color = 'black';
+            chart.options.scales.y.ticks.color = 'black';
+            chart.update('none');
+            chart.resize();
+        }
+    });
+    window.addEventListener('afterprint', function () {
+        document.getElementById('tableScrollWrapper').style.overflow = 'auto';
+        if (chart) {
+            chart.options.animation = true;
+            chart.options.plugins.legend.labels.color = '#94a3b8';
+            chart.options.scales.x.ticks.color = '#94a3b8';
+            chart.options.scales.y.ticks.color = '#94a3b8';
+            chart.update('none');
+            chart.resize();
+        }
+    });
+</script>
+
+<style>
+    @media print {
+        @page {
+            size: portrait;
+            margin: 1.5cm;
+        }
+
+        body {
+            background: white !important;
+            color: black !important;
+        }
+
+        .results-top-grid {
+            display: block !important;
+        }
+
+        .card {
+            box-shadow: none !important;
+            border: 1px solid #eee !important;
+            background: white !important;
+            color: black !important;
+            margin-bottom: 20px !important;
+            padding: 20px !important;
+            page-break-inside: avoid !important;
+        }
+
+        /* Allow specific break for table card */
+        #tableCard {
+            page-break-inside: auto !important;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        p,
+        span,
+        td,
+        th,
+        div {
+            color: black !important;
+        }
+
+        /* Ensure metrics remain visible even if they have inline white styles */
+        .card div[style*="color: white"],
+        .card div[style*="color:white"] {
+            color: black !important;
+        }
+
+        .print-chart-container {
+            height: 350px !important;
+            page-break-inside: avoid !important;
+            display: block !important;
+        }
+
+        canvas {
+            display: block !important;
+            max-width: 100% !important;
+            height: 300px !important;
+        }
+
+        table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            font-size: 0.85rem !important;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            page-break-inside: auto !important;
+        }
+
+        th,
+        td {
+            padding: 6px 8px !important;
+            border: 1px solid #eee !important;
+            color: black !important;
+        }
+    }
+</style>
+<script>
+    // Apply dynamic colors to avoid linting errors
+    document.querySelectorAll('.status-badge').forEach(badge => {
+        const s = badge.dataset.status;
+        badge.style.background = s === 'Working' ? 'rgba(21, 128, 61, 0.2)' : 'rgba(190, 18, 60, 0.2)';
+        badge.style.color = s === 'Working' ? '#4ade80' : '#f43f5e';
+    });
+</script>
+{% endblock %}

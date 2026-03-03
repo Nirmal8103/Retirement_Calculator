@@ -1,0 +1,752 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set disp_n1 = n1 if '#' in n1 else n1 + ' #' + s1.id|string %}
+{% set disp_n2 = n2 if '#' in n2 else n2 + ' #' + s2.id|string %}
+{% set color1 = '#6366f1' %}
+{% set color2 = '#f59e0b' %}
+
+<div class="comparison-container" data-color1="{{ color1 }}" data-color2="{{ color2 }}">
+    <div class="comparison-header header">
+        <div>
+            <h1>Strategic Comparison</h1>
+            <p>Side-by-side performance analysis:
+                <strong class="color-indicator" data-color="var(--color1)">{{ disp_n1 }}</strong> vs
+                <strong class="color-indicator" data-color="var(--color2)">{{ disp_n2 }}</strong>
+            </p>
+        </div>
+        <div class="no-print header-buttons">
+            <button data-url="{{ url_for('compare') }}" onclick="window.location.href=this.dataset.url;"
+                class="btn btn-outline btn-rounded-12">Back to Workbench</button>
+            <button onclick="printWithDelay();" class="btn btn-primary btn-rounded-12">Export Report</button>
+        </div>
+    </div>
+
+    <!-- Plan Success / Longevity Scorecards -->
+    <div class="scorecard-grid">
+        {% for res, name, color in [(r1, disp_n1, color1), (r2, disp_n2, color2)] %}
+        <div class="card rank-border-card scorecard-card" data-color="{{ color }}">
+            <div class="scorecard-header">
+                <div>
+                    <h3 class="rank-title">{{ name }}</h3>
+                    <div class="scorecard-result-text">
+                        {% if res.log[-1].nest_egg_end > 0 %}
+                        <span class="success-badge">SUCCESS</span>
+                        {% else %}
+                        <span class="shortfall-badge">SHORTFALL</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="scorecard-end-state">
+                    <div class="scorecard-end-state-label">End State (Age 100)</div>
+                    <div class="scorecard-end-state-value">${{
+                        "{:,.0f}".format(res.log[-1].nest_egg_end) }}</div>
+                </div>
+            </div>
+            <div class="scorecard-description">
+                {% if res.log[-1].nest_egg_end > 0 %}
+                Plan maintains positive liquidity throughout lifecycle.
+                {% else %}
+                Capital exhaustion projected before age 100.
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- KPI Deep Dive Grid -->
+    <div class="kpi-grid">
+        <!-- Lifetime Spendable KPI -->
+        <div class="card kpi-card kpi-card-green">
+            <h4 class="kpi-title kpi-title-green">Total Lifecycle Income</h4>
+            <div class="kpi-content">
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color1)">{{ disp_n1 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(r1.total_withdrawn) }}</span>
+                </div>
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color2)">{{ disp_n2 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(r2.total_withdrawn) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Social Security KPI -->
+        <div class="card kpi-card kpi-card-blue">
+            <h4 class="kpi-title kpi-title-blue">Social Security Value</h4>
+            <div class="kpi-content">
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color1)">{{
+                        disp_n1 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(r1.total_ss) }}</span>
+                </div>
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color2)">{{
+                        disp_n2 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(r2.total_ss) }}</span>
+                </div>
+            </div>
+        </div>
+        <!-- Personal Contributions KPI -->
+        {% set c1 = r1.log | map(attribute='contribution') | sum %}
+        {% set c2 = r2.log | map(attribute='contribution') | sum %}
+        <div class="card kpi-card kpi-card-orange">
+            <h4 class="kpi-title kpi-title-orange">Personal Contributions</h4>
+            <div class="kpi-content">
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color1)">{{
+                        disp_n1 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(c1) }}</span>
+                </div>
+                <div class="kpi-row">
+                    <span class="color-indicator" data-color="var(--color2)">{{
+                        disp_n2 }}</span>
+                    <span class="kpi-value">${{ "{:,.0f}".format(c2) }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Growth Chart -->
+    <div class="card chart-card">
+        <h3 class="chart-title">Net Worth Growth Comparison</h3>
+        <div class="chart-container">
+            <canvas id="compareChart"></canvas>
+        </div>
+    </div>
+
+    <div class="milestone-grid">
+        <!-- Milestone Snapshot -->
+        <div class="card">
+            <h3 class="chart-title">Wealth Milestones</h3>
+            <table class="milestone-table">
+                <thead>
+                    <tr>
+                        <th>Age Milestone</th>
+                        <th class="color-indicator" data-color="var(--color1)">{{ disp_n1 }}</th>
+                        <th class="color-indicator" data-color="var(--color2)">{{ disp_n2 }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for milestone_age in [70, 80, 90] %}
+                    {% set row1 = r1.log | selectattr('age', 'equalto', milestone_age) | first %}
+                    {% set row2 = r2.log | selectattr('age', 'equalto', milestone_age) | first %}
+                    <tr>
+                        <td class="milestone-age">Age {{ milestone_age }}</td>
+                        <td class="milestone-value">${{ "{:,.0f}".format(row1.nest_egg_end) if row1
+                            else
+                            'N/A' }}</td>
+                        <td class="milestone-value">${{ "{:,.0f}".format(row2.nest_egg_end) if row2
+                            else
+                            'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Assumption Highlights -->
+        <div class="card">
+            <h3 class="chart-title">Key Differences</h3>
+            {% set d1 = s1.data_json | from_json %}
+            {% set d2 = s2.data_json | from_json %}
+            <div class="key-differences-list">
+                {% for label, key, prefix, suffix in [
+                ('Start Age', 'current_age', '', ''),
+                ('Retirement', 'retirement_age', '', ''),
+                ('ROI (Active)', 'rate_of_return', '', '%'),
+                ('Inflation', 'inflation_rate', '', '%')
+                ] %}
+                {% if d1[key] != d2[key] %}
+                <div class="key-difference-item">
+                    <div class="key-difference-label">{{ label }}</div>
+                    <div class="key-difference-value-row">
+                        <span class="color-indicator" data-color="{{ color1 }}">{{ disp_n1 }}</span>
+                        <span class="key-difference-value">{{ prefix }}{{ d1[key] }}{{ suffix }}</span>
+                    </div>
+                    <div class="key-difference-value-row">
+                        <span class="color-indicator" data-color="{{ color2 }}">{{ disp_n2 }}</span>
+                        <span class="key-difference-value">{{ prefix }}{{ d2[key] }}{{ suffix }}</span>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+                <p class="key-differences-note">
+                    Directly comparing scenario drivers.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Secondary Chart: Withdrawal Comparison -->
+    <div class="card chart-card chart-card-bottom">
+        <h3 class="chart-title">Projected Lifetime Withdrawals</h3>
+        <div class="chart-container">
+            <canvas id="withdrawalChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Data Storage for Comparison JS (Avoids Linting Errors) -->
+    <script id="log1-data" type="application/json">{{ r1.log | tojson | safe }}</script>
+    <script id="log2-data" type="application/json">{{ r2.log | tojson | safe }}</script>
+    <script id="color1-data" type="application/json">{{ color1 | tojson | safe }}</script>
+    <script id="color2-data" type="application/json">{{ color2 | tojson | safe }}</script>
+    <script id="disp-n1-data" type="application/json">{{ disp_n1 | tojson | safe }}</script>
+    <script id="disp-n2-data" type="application/json">{{ disp_n2 | tojson | safe }}</script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Parse data from hidden JSON tags
+        const log1 = JSON.parse(document.getElementById('log1-data').textContent);
+        const log2 = JSON.parse(document.getElementById('log2-data').textContent);
+        const container = document.querySelector('.comparison-container');
+        const chartColor1 = container.dataset.color1;
+        const chartColor2 = container.dataset.color2;
+        const dispN1 = JSON.parse(document.getElementById('disp-n1-data').textContent);
+        const dispN2 = JSON.parse(document.getElementById('disp-n2-data').textContent);
+
+        const textColor = '#94a3b8';
+        const gridColor = 'rgba(255, 255, 255, 0.05)';
+        const labels = log1.map(r => r.age);
+
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { color: 'white', font: { weight: '600', size: 12 }, usePointStyle: true, boxWidth: 10 }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    padding: 12,
+                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderWidth: 1,
+                    titleFont: { size: 14, weight: '700' },
+                    bodyFont: { size: 13 }
+                }
+            },
+            scales: {
+                y: {
+                    ticks: {
+                        color: textColor,
+                        callback: v => '$' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v / 1000).toFixed(0) + 'k'),
+                        font: { weight: '500' }
+                    },
+                    grid: { color: gridColor }
+                },
+                x: {
+                    ticks: { color: textColor, font: { weight: '500' } },
+                    grid: { display: false }
+                }
+            }
+        };
+
+        // Growth Chart
+        new Chart(document.getElementById('compareChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: dispN1,
+                        data: log1.map(r => r.nest_egg_end),
+                        borderColor: chartColor1,
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        borderWidth: 4,
+                        fill: true,
+                        pointRadius: 0,
+                        tension: 0.3
+                    },
+                    {
+                        label: dispN2,
+                        data: log2.map(r => r.nest_egg_end),
+                        borderColor: chartColor2,
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        borderWidth: 4,
+                        fill: true,
+                        pointRadius: 0,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: commonOptions
+        });
+
+        // Withdrawal Chart
+        new Chart(document.getElementById('withdrawalChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: dispN1,
+                        data: log1.map(r => r.withdrawal),
+                        backgroundColor: chartColor1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: dispN2,
+                        data: log2.map(r => r.withdrawal),
+                        backgroundColor: chartColor2,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                ...commonOptions,
+                scales: {
+                    ...commonOptions.scales,
+                    x: {
+                        ...commonOptions.scales.x,
+                        stacked: false
+                    }
+                }
+            }
+        });
+
+        // Set theme colors on container
+        if (container) {
+            container.style.setProperty('--color1', container.dataset.color1);
+            container.style.setProperty('--color2', container.dataset.color2);
+        }
+
+        // Apply dynamic colors to avoid linting errors
+        document.querySelectorAll('.rank-border-card').forEach(card => {
+            card.style.borderTop = `4px solid ${card.dataset.color || 'var(--rank-color)'}`;
+        });
+        document.querySelectorAll('.rank-title, .color-indicator').forEach(el => {
+            el.style.color = el.dataset.color || 'var(--rank-color)';
+        });
+
+        // ====  PRINT HELPERS  ====
+
+        // beforeprint: stack grids and fix chart-container heights
+        window.addEventListener('beforeprint', function () {
+            document.querySelectorAll('.chart-container').forEach(el => {
+                el.dataset.origHeight = el.style.height || '';
+                el.style.height = '350px';
+                el.style.display = 'block';
+            });
+            document.querySelectorAll('.scorecard-grid, .kpi-grid, .milestone-grid').forEach(el => {
+                el.dataset.origDisplay = el.style.display || '';
+                el.style.display = 'block';
+                el.style.gridTemplateColumns = 'none'; // Break grid
+            });
+            // Force charts to resize and use dark text
+            document.querySelectorAll('canvas').forEach(canvas => {
+                const inst = Chart.getChart(canvas);
+                if (inst) {
+                    inst.options.animation = false;
+                    if (inst.options.plugins.legend) inst.options.plugins.legend.labels.color = 'black';
+                    if (inst.options.scales.x) inst.options.scales.x.ticks.color = 'black';
+                    if (inst.options.scales.y) inst.options.scales.y.ticks.color = 'black';
+                    inst.update('none');
+                    inst.resize();
+                }
+            });
+        });
+
+        window.addEventListener('afterprint', function () {
+            document.querySelectorAll('.chart-container').forEach(el => {
+                if (el.dataset.origHeight !== undefined) el.style.height = el.dataset.origHeight;
+            });
+            document.querySelectorAll('.scorecard-grid, .kpi-grid, .milestone-grid').forEach(el => {
+                if (el.dataset.origDisplay !== undefined) el.style.display = el.dataset.origDisplay;
+            });
+            document.querySelectorAll('canvas').forEach(canvas => {
+                const inst = Chart.getChart(canvas);
+                if (inst) {
+                    inst.options.animation = true;
+                    if (inst.options.plugins.legend) inst.options.plugins.legend.labels.color = 'white';
+                    if (inst.options.scales.x) inst.options.scales.x.ticks.color = '#94a3b8';
+                    if (inst.options.scales.y) inst.options.scales.y.ticks.color = '#94a3b8';
+                    inst.update('none');
+                    inst.resize();
+                }
+            });
+        });
+    </script>
+
+    <!-- printWithDelay must be in its own global script so button onclick="printWithDelay()" resolves -->
+    <script>
+        function printWithDelay() {
+            // Resize all Chart.js instances before printing so they paint at correct size
+            document.querySelectorAll('canvas').forEach(function (canvas) {
+                var inst = Chart.getChart(canvas);
+                if (inst) { inst.resize(); }
+            });
+            setTimeout(function () { window.print(); }, 500);
+        }
+    </script>
+
+    <style>
+        .comparison-container {
+            --color1: #6366f1;
+            --color2: #f59e0b;
+        }
+
+        .comparison-header {
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .comparison-header h1 {
+            font-weight: 800;
+            font-size: 2.2rem;
+            margin: 0;
+            letter-spacing: -0.5px;
+        }
+
+        .comparison-header p {
+            color: var(--text-muted);
+            margin: 8px 0 0 0;
+            font-weight: 500;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-rounded-12 {
+            border-radius: 12px;
+        }
+
+        .scorecard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-bottom: 32px;
+        }
+
+        .scorecard-card {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .scorecard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .rank-title {
+            margin: 0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .scorecard-result-text {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-top: 8px;
+        }
+
+        .success-badge {
+            color: #10b981;
+        }
+
+        .shortfall-badge {
+            color: #ef4444;
+        }
+
+        .scorecard-end-state {
+            text-align: right;
+        }
+
+        .scorecard-end-state-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .scorecard-end-state-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .scorecard-description {
+            margin-top: 16px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .kpi-card {
+            background: rgba(255, 255, 255, 0.05);
+            /* Default, overridden by specific colors */
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            /* Default, overridden by specific colors */
+        }
+
+        .kpi-card-green {
+            background: rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(16, 185, 129, 0.1);
+        }
+
+        .kpi-card-blue {
+            background: rgba(30, 64, 175, 0.05);
+            border: 1px solid rgba(30, 64, 175, 0.1);
+        }
+
+        .kpi-card-orange {
+            background: rgba(245, 158, 11, 0.05);
+            border: 1px solid rgba(245, 158, 11, 0.1);
+        }
+
+        .kpi-title {
+            margin: 0 0 16px 0;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .kpi-title-green {
+            color: #10b981;
+        }
+
+        .kpi-title-blue {
+            color: #60a5fa;
+        }
+
+        .kpi-title-orange {
+            color: #f59e0b;
+        }
+
+        .kpi-content {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .kpi-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .color-indicator {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-weight: 700;
+            color: white;
+        }
+
+        .chart-card {
+            margin-bottom: 32px;
+        }
+
+        .chart-card-bottom {
+            margin-bottom: 40px;
+        }
+
+        .chart-title {
+            margin-top: 0;
+            margin-bottom: 24px;
+            font-size: 1rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .chart-container {
+            height: 400px;
+            /* For compareChart */
+        }
+
+        #withdrawalChart+.chart-container {
+            height: 300px;
+            /* Specific height for withdrawalChart */
+        }
+
+        .milestone-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 32px;
+            margin-bottom: 32px;
+        }
+
+        .milestone-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .milestone-table thead tr {
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .milestone-table th {
+            padding: 12px 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .milestone-table tbody tr {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .milestone-table td {
+            padding: 16px 8px;
+            color: white;
+        }
+
+        .milestone-age {
+            font-weight: 600;
+        }
+
+        .key-differences-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .key-difference-item {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border-left: 3px solid var(--accent);
+        }
+
+        .key-difference-label {
+            font-size: 0.7rem;
+            color: var(--accent);
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .key-difference-value-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            gap: 4px;
+        }
+
+        .key-difference-value {
+            color: white;
+            font-weight: 700;
+        }
+
+        .key-differences-note {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: 0;
+            text-align: center;
+            opacity: 0.7;
+        }
+
+        @media print {
+            @page {
+                size: portrait;
+                margin: 1.5cm;
+            }
+
+            body {
+                background: white !important;
+                color: black !important;
+            }
+
+            .comparison-container {
+                height: auto !important;
+                overflow: visible !important;
+                display: block !important;
+                width: 100% !important;
+            }
+
+            .scorecard-grid,
+            .kpi-grid,
+            .milestone-grid {
+                display: block !important;
+                width: 100% !important;
+                grid-template-columns: none !important;
+                gap: 0 !important;
+            }
+
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #eee !important;
+                background: white !important;
+                color: black !important;
+                margin-bottom: 20px !important;
+                padding: 20px !important;
+                page-break-inside: avoid !important;
+                display: block !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            h1,
+            h2,
+            h3,
+            h4,
+            p,
+            span,
+            td,
+            th,
+            div,
+            strong {
+                color: black !important;
+            }
+
+            /* Force color indicators to be visible but distinct if possible,
+               or just black with labels if black !important is too much.
+               Actually, for comparison, keeping colors might be good if print-color-adjust is on.
+               But the user said 'blank', so let's stick to black first. */
+
+            .color-indicator,
+            .kpi-value,
+            .scorecard-end-state-value {
+                color: black !important;
+            }
+
+            .chart-container {
+                height: 350px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                page-break-inside: avoid !important;
+                display: block !important;
+            }
+
+            canvas {
+                display: block !important;
+                max-width: 100% !important;
+                height: 300px !important;
+                width: 100% !important;
+            }
+
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 0.85rem !important;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tr {
+                page-break-inside: auto !important;
+            }
+
+            th,
+            td {
+                padding: 6px 8px !important;
+                border: 1px solid #eee !important;
+                color: black !important;
+            }
+        }
+    </style>
+</div> <!-- End comparison-container -->
+{% endblock %}
